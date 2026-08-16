@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vantage — Панель управления логистикой</title>
+<meta name="description" content="Демо-проект: внутренняя панель управления для логистической компании. Отслеживание поставок в реальном времени, аналитика и ролевой доступ.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0e14'/%3E%3Cpath d='M8 20 L14 10 L18 16 L24 8' stroke='%2322d3ee' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0a0d13;
+    --panel:#11151d;
+    --panel-2:#161b25;
+    --line:#232936;
+    --text:#e7ebf3;
+    --text-dim:#8993a6;
+    --text-faint:#5b6478;
+    --accent:#22d3ee;
+    --accent-dim:#0e7a8c;
+    --amber:#f5a524;
+    --green:#4ade80;
+    --red:#f87171;
+    --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  a{color:inherit;}
+
+  .app{
+    display:grid;
+    grid-template-columns:220px 1fr;
+    min-height:100vh;
+  }
+
+  /* ---- sidebar ---- */
+  .sidebar{
+    background:var(--panel);
+    border-right:1px solid var(--line);
+    padding:22px 16px;
+    display:flex;
+    flex-direction:column;
+    gap:28px;
+    position:sticky;
+    top:0;
+    height:100vh;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:0 6px;
+  }
+  .brand svg{width:22px;height:22px;flex-shrink:0;}
+  .brand span{
+    font-family:var(--mono);
+    font-weight:600;
+    font-size:15px;
+    letter-spacing:0.02em;
+  }
+  nav.nav{display:flex;flex-direction:column;gap:2px;}
+  .nav a{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:9px 10px;
+    border-radius:8px;
+    font-size:13.5px;
+    color:var(--text-dim);
+    text-decoration:none;
+    transition:background 0.15s ease, color 0.15s ease;
+  }
+  .nav a svg{width:16px;height:16px;opacity:0.85;flex-shrink:0;}
+  .nav a:hover{background:var(--panel-2);color:var(--text);}
+  .nav a.active{background:var(--panel-2);color:var(--accent);}
+  .nav a.active svg{opacity:1;}
+
+  .sidebar-foot{
+    margin-top:auto;
+    border-top:1px solid var(--line);
+    padding-top:14px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .avatar{
+    width:30px;height:30px;border-radius:50%;
+    background:linear-gradient(135deg,var(--accent),var(--accent-dim));
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-size:12px;font-weight:700;color:#04222a;
+  }
+  .sidebar-foot .who{font-size:12.5px;}
+  .sidebar-foot .role{font-size:11px;color:var(--text-faint);}
+
+  /* ---- main ---- */
+  main{padding:26px 30px 60px;min-width:0;}
+
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:26px;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  .topbar h1{
+    font-size:19px;
+    margin:0;
+    font-weight:600;
+  }
+  .topbar .sub{
+    font-size:12.5px;
+    color:var(--text-faint);
+    margin-top:3px;
+  }
+  .live-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--green);
+    background:rgba(74,222,128,0.08);
+    border:1px solid rgba(74,222,128,0.25);
+    padding:5px 10px;
+    border-radius:999px;
+  }
+  .live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.6s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.35;}}
+
+  .kpis{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:14px;
+    margin-bottom:20px;
+  }
+  .kpi{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:16px 18px;
+  }
+  .kpi .label{font-size:12px;color:var(--text-faint);}
+  .kpi .value{
+    font-family:var(--mono);
+    font-size:26px;
+    font-weight:600;
+    margin-top:6px;
+    font-variant-numeric:tabular-nums;
+  }
+  .kpi .delta{
+    font-size:11.5px;
+    margin-top:6px;
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+  }
+  .delta.up{color:var(--green);}
+  .delta.down{color:var(--red);}
+
+  .grid-2{
+    display:grid;
+    grid-template-columns:1.5fr 1fr;
+    gap:14px;
+    margin-bottom:14px;
+  }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:18px 20px;
+  }
+  .panel h2{
+    font-size:13.5px;
+    font-weight:600;
+    margin:0 0 4px;
+  }
+  .panel .panel-sub{font-size:11.5px;color:var(--text-faint);margin-bottom:14px;}
+
+  canvas#chart{width:100%;height:180px;display:block;}
+
+  .legend{display:flex;gap:16px;margin-top:10px;font-size:11.5px;color:var(--text-dim);}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .legend i{width:8px;height:8px;border-radius:2px;display:inline-block;}
+
+  .fleet-list{display:flex;flex-direction:column;gap:12px;}
+  .fleet-row{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;}
+  .fleet-row .name{color:var(--text-dim);}
+  .bar-track{
+    flex:1;
+    height:6px;
+    background:var(--panel-2);
+    border-radius:3px;
+    margin:0 12px;
+    overflow:hidden;
+  }
+  .bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent-dim),var(--accent));}
+  .fleet-row .pct{font-family:var(--mono);color:var(--text);width:34px;text-align:right;}
+
+  table.shipments{width:100%;border-collapse:collapse;font-size:12.5px;}
+  table.shipments th{
+    text-align:left;
+    font-weight:500;
+    color:var(--text-faint);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    padding:0 10px 10px;
+    border-bottom:1px solid var(--line);
+  }
+  table.shipments td{
+    padding:11px 10px;
+    border-bottom:1px solid var(--line);
+    color:var(--text-dim);
+  }
+  table.shipments tr:last-child td{border-bottom:none;}
+  table.shipments td.id{font-family:var(--mono);color:var(--text);}
+  table.shipments td.route{color:var(--text);}
+
+  .status{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:3px 9px;
+    border-radius:999px;
+    font-size:11px;
+    font-family:var(--mono);
+  }
+  .status.transit{background:rgba(34,211,238,0.1);color:var(--accent);}
+  .status.delivered{background:rgba(74,222,128,0.1);color:var(--green);}
+  .status.delayed{background:rgba(248,113,113,0.1);color:var(--red);}
+  .status.loading{background:rgba(245,165,36,0.1);color:var(--amber);}
+
+  .banner{
+    margin-top:30px;
+    border:1px dashed var(--line);
+    border-radius:12px;
+    padding:16px 20px;
+    font-size:12.5px;
+    color:var(--text-faint);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  .banner strong{color:var(--text-dim);}
+  .banner a{
+    color:var(--accent);
+    text-decoration:none;
+    font-weight:600;
+    white-space:nowrap;
+  }
+  .banner a:hover{text-decoration:underline;}
+
+  @media (max-width:900px){
+    .app{grid-template-columns:1fr;}
+    .sidebar{position:static;height:auto;flex-direction:row;align-items:center;overflow-x:auto;}
+    .sidebar-foot{display:none;}
+    nav.nav{flex-direction:row;}
+    .kpis{grid-template-columns:repeat(2,1fr);}
+    .grid-2{grid-template-columns:1fr;}
+    main{padding:20px 16px 40px;}
+    table.shipments{display:block;overflow-x:auto;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="7" fill="#0e141c"/><path d="M8 20 L14 10 L18 16 L24 8" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>VANTAGE</span>
+    </div>
+    <nav class="nav">
+      <a href="#" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Обзор</a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="14" height="10" rx="1.5"/><path d="M16 10h3l3 3v4h-6z"/><circle cx="7" cy="19" r="1.6"/><circle cx="18" cy="19" r="1.6"/></svg>Поставки</a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12 9 4h6l6 8-6 8H9z"/></svg>Автопарк</a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V9M12 19V4M20 19v-6"/></svg>Аналитика</a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Настройки</a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="avatar">МС</div>
+      <div>
+        <div class="who">М. Соколова</div>
+        <div class="role">Оператор смены</div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div>
+        <h1>Обзор операций</h1>
+        <div class="sub">Смена 08:00–20:00 · Склад «Юг-3»</div>
+      </div>
+      <span class="live-pill"><span class="live-dot"></span>ДАННЫЕ В РЕАЛЬНОМ ВРЕМЕНИ</span>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="label">Активные поставки</div>
+        <div class="value" id="kpi-active">128</div>
+        <div class="delta up">▲ 4.2% за сутки</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Доставлено вовремя</div>
+        <div class="value" id="kpi-ontime">94.6%</div>
+        <div class="delta up">▲ 1.1 п.п.</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Загрузка автопарка</div>
+        <div class="value" id="kpi-fleet">81%</div>
+        <div class="delta down">▼ 2.4 п.п.</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Открытые инциденты</div>
+        <div class="value" id="kpi-alerts">3</div>
+        <div class="delta down">▲ 1 за час</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Пропускная способность</h2>
+        <div class="panel-sub">Отправлено vs. доставлено, последние 14 дней</div>
+        <canvas id="chart" width="640" height="180"></canvas>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i>Отправлено</span>
+          <span><i style="background:var(--text-faint)"></i>Доставлено</span>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Загрузка по автопарку</h2>
+        <div class="panel-sub">Топ маршрутов по активности</div>
+        <div class="fleet-list">
+          <div class="fleet-row"><span class="name">Юг-3 → Центр</span><span class="bar-track"><span class="bar-fill" style="width:91%"></span></span><span class="pct">91%</span></div>
+          <div class="fleet-row"><span class="name">Центр → Восток-1</span><span class="bar-track"><span class="bar-fill" style="width:74%"></span></span><span class="pct">74%</span></div>
+          <div class="fleet-row"><span class="name">Юг-3 → Запад-2</span><span class="bar-track"><span class="bar-fill" style="width:63%"></span></span><span class="pct">63%</span></div>
+          <div class="fleet-row"><span class="name">Восток-1 → Порт</span><span class="bar-track"><span class="bar-fill" style="width:52%"></span></span><span class="pct">52%</span></div>
+          <div class="fleet-row"><span class="name">Центр → Порт</span><span class="bar-track"><span class="bar-fill" style="width:38%"></span></span><span class="pct">38%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Последние поставки</h2>
+      <div class="panel-sub">Обновляется автоматически</div>
+      <table class="shipments">
+        <thead>
+          <tr><th>ID</th><th>Маршрут</th><th>Груз</th><th>Статус</th><th>ETA</th></tr>
+        </thead>
+        <tbody id="shipments-body"></tbody>
+      </table>
+    </div>
+
+    <div class="banner">
+      <div><strong>Vantage</strong> — демо-проект панели управления, подготовлен как пример работы студии.</div>
+      <a href="https://getnuvio.online" target="_blank" rel="noopener">Сделано в Nuvio Studio →</a>
+    </div>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var shipmentsData = [
+    ["VN-10482","Юг-3 → Центр","Электроника, 1.2т","transit","Доставка"],
+    ["VN-10481","Центр → Восток-1","Текстиль, 0.8т","delivered","Доставка"],
+    ["VN-10480","Юг-3 → Запад-2","Продукты, 2.4т","delayed","Доставка"],
+    ["VN-10479","Восток-1 → Порт","Оборудование, 3.1т","loading","Доставка"],
+    ["VN-10478","Центр → Порт","Стройматериалы, 4.0т","transit","Доставка"],
+    ["VN-10477","Юг-3 → Центр","Электроника, 0.6т","delivered","Доставка"]
+  ];
+  var etas = ["сегодня, 18:40","доставлено 09:12","задержка ~2ч","отгрузка 14:00","завтра, 07:30","доставлено вчера"];
+  var statusLabels = {transit:"В пути", delivered:"Доставлено", delayed:"Задержка", loading:"Погрузка"};
+
+  var tbody = document.getElementById("shipments-body");
+  shipmentsData.forEach(function(row, i){
+    var tr = document.createElement("tr");
+    tr.innerHTML =
+      '<td class="id">' + row[0] + '</td>' +
+      '<td class="route">' + row[1] + '</td>' +
+      '<td>' + row[2] + '</td>' +
+      '<td><span class="status ' + row[3] + '">' + statusLabels[row[3]] + '</span></td>' +
+      '<td>' + etas[i] + '</td>';
+    tbody.appendChild(tr);
+  });
+
+  /* ---- chart ---- */
+  var canvas = document.getElementById("chart");
+  var ctx = canvas.getContext("2d");
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function fitCanvas(){
+    var rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+
+  var days = 14;
+  var sent = [], delivered = [];
+  (function seed(){
+    var s = 60;
+    for (var i=0;i<days;i++){
+      s += (Math.random()-0.35)*14;
+      s = Math.max(30, Math.min(120, s));
+      sent.push(s);
+      delivered.push(s * (0.82 + Math.random()*0.12));
+    }
+  })();
+
+  function drawChart(){
+    fitCanvas();
+    var w = canvas.getBoundingClientRect().width;
+    var h = canvas.getBoundingClientRect().height;
+    ctx.clearRect(0,0,w,h);
+
+    var max = Math.max.apply(null, sent) * 1.15;
+    var padL = 6, padR = 6, padT = 10, padB = 10;
+    var plotW = w - padL - padR;
+    var plotH = h - padT - padB;
+
+    function pt(arr, i){
+      var x = padL + (plotW * i) / (days - 1);
+      var y = padT + plotH - (plotH * arr[i]) / max;
+      return [x,y];
+    }
+
+    // grid
+    ctx.strokeStyle = "rgba(255,255,255,0.05)";
+    ctx.lineWidth = 1;
+    for (var g=0; g<=3; g++){
+      var gy = padT + (plotH*g)/3;
+      ctx.beginPath();
+      ctx.moveTo(padL, gy);
+      ctx.lineTo(w-padR, gy);
+      ctx.stroke();
+    }
+
+    function drawLine(arr, color, fill){
+      ctx.beginPath();
+      for (var i=0;i<days;i++){
+        var p = pt(arr,i);
+        if (i===0) ctx.moveTo(p[0],p[1]); else ctx.lineTo(p[0],p[1]);
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+      if (fill){
+        var last = pt(arr, days-1), first = pt(arr,0);
+        ctx.lineTo(last[0], padT+plotH);
+        ctx.lineTo(first[0], padT+plotH);
+        ctx.closePath();
+        var grad = ctx.createLinearGradient(0,padT,0,padT+plotH);
+        grad.addColorStop(0, "rgba(34,211,238,0.22)");
+        grad.addColorStop(1, "rgba(34,211,238,0)");
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+    }
+
+    drawLine(delivered, "rgba(139,147,166,0.9)", false);
+    drawLine(sent, "#22d3ee", true);
+  }
+
+  window.addEventListener("resize", drawChart);
+  drawChart();
+
+  /* ---- live-ish counters ---- */
+  var activeEl = document.getElementById("kpi-active");
+  var alertsEl = document.getElementById("kpi-alerts");
+  setInterval(function(){
+    var cur = parseInt(activeEl.textContent, 10);
+    var next = Math.max(90, cur + (Math.random() > 0.5 ? 1 : -1));
+    activeEl.textContent = next;
+  }, 3200);
+  setInterval(function(){
+    if (Math.random() > 0.7){
+      var cur = parseInt(alertsEl.textContent, 10);
+      alertsEl.textContent = Math.max(0, cur + (Math.random() > 0.5 ? 1 : -1));
+    }
+  }, 5000);
+})();
+</script>
+</body>
+</html>
